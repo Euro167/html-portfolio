@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BJT 雙極性電晶體</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: single reading column on engineering-grid paper; each circuit = schematic plate + "how it works" steps + full derivation + errata callout */
+:root{
+  --bg:#eef2f1; --paper:#fbfcfc; --ink:#18212b; --muted:#5a6770; --line:#cfd8d6; --grid:#e3e9e8;
+  --accent:#1d5b86; --edot:#2f6fd6; --flow:#d49a00; --vs:#17845a; --cur:#c43d2b; --warn-bg:#fff2dc; --warn-ink:#7f4700; --warn-line:#e9b765;
+  --f-display:"Noto Serif TC","Songti TC",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-math:"STIX Two Text","Times New Roman",serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1517; --paper:#151d20; --ink:#e2e9eb; --muted:#93a2a9; --line:#2b383d; --grid:#1b2528;
+  --accent:#86bde3; --edot:#6fb0ff; --flow:#ffd23f; --vs:#5fd39d; --cur:#ff7b67; --warn-bg:#2a2214; --warn-ink:#f2c47e; --warn-line:#7a5a26; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1517; --paper:#151d20; --ink:#e2e9eb; --muted:#93a2a9; --line:#2b383d; --grid:#1b2528;
+  --accent:#86bde3; --edot:#6fb0ff; --flow:#ffd23f; --vs:#5fd39d; --cur:#ff7b67; --warn-bg:#2a2214; --warn-ink:#f2c47e; --warn-line:#7a5a26; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.75;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.3;margin:0}
+h1{font-size:clamp(2.1rem,6vw,3rem);font-weight:900;letter-spacing:.02em}
+h2{font-size:1.55rem;font-weight:600}
+h3{font-size:1.08rem;font-weight:600;font-family:var(--f-body);margin-top:6px}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.lede{color:var(--muted);max-width:62ch}
+header{display:flex;flex-direction:column;gap:14px;padding-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.88rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:26px;height:0;border-top:2.5px dashed var(--vs)}
+.sw.cur{border-top:2.5px solid var(--cur)}
+.sw.dotflow{width:10px;height:10px;border:none;border-radius:50%;background:var(--flow)}
+.sw.fix{width:14px;height:14px;border:2px solid var(--warn-line);background:var(--warn-bg);border-radius:3px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:.88rem;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--paper);padding:4px 11px;border-radius:999px}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:16px}
+.sec-head{display:flex;flex-direction:column;gap:4px;border-top:2px solid var(--ink);padding-top:14px}
+.sec-head .en{font-family:var(--f-math);font-style:italic;color:var(--muted);font-size:1.02rem}
+.role{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
+.role dt{font-size:.78rem;font-family:var(--f-mono);letter-spacing:.08em;color:var(--accent);text-transform:uppercase;white-space:nowrap}
+.role dd{margin:0;min-width:0}
+details.more{border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+details.more>summary{cursor:pointer;padding:10px 14px;list-style:none;display:flex;gap:10px;align-items:baseline;font-weight:600}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"▸";color:var(--accent);display:inline-block;transition:transform .15s}
+details.more[open]>summary::before{transform:rotate(90deg)}
+details.more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details.more .dtag{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 6px;font-weight:500;flex:none}
+details.more .dtitle{min-width:0}
+details.errata-d{border-color:var(--warn-line);background:var(--warn-bg)}
+details.errata-d .dtag{color:var(--warn-ink);border-color:var(--warn-ink)}
+details.errata-d>summary::before{color:var(--warn-ink)}
+details.errata-d aside.fix{border:none;padding:0;background:none}
+.more-body{padding:4px 14px 16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){details.more>summary::before{transition:none}}
+.ckt .e-dot{fill:var(--edot);stroke:var(--paper);stroke-width:1}
+.ckt text.elec-t{fill:var(--edot)}
+.ckt .zone{fill:var(--grid);stroke:none}
+.sw.dotelec{width:10px;height:10px;border:none;border-radius:50%;background:var(--edot)}
+ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+td.g{color:var(--vs);font-weight:700}
+td.r{color:var(--cur);font-weight:700}
+.keyf{display:block;margin-top:10px;padding:8px 12px;border:1.6px solid var(--accent);border-radius:6px;color:var(--accent);font-weight:700;font-size:1.05rem;text-align:center}
+.keyf .m{font-size:1.1rem}
+.keyf .kc{font-weight:400;font-size:.88rem;color:var(--muted)}
+.role dd.goal{font-weight:700;font-size:1.1rem;color:var(--accent)}
+
+figure{margin:0;background-color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px 12px 10px;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px;
+  overflow-x:auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+figcaption{font-size:.84rem;color:var(--muted);text-align:center;max-width:60ch}
+svg.ckt{width:100%;max-width:520px;min-width:300px;height:auto;color:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ckt .w{fill:none;stroke:currentColor}
+.ckt .dot{fill:currentColor;stroke:none}
+.ckt .term{fill:var(--paper);stroke:currentColor}
+.ckt text{fill:var(--ink);stroke:none;font-family:var(--f-math);font-style:italic;font-size:17px}
+.ckt text.zh{font-family:var(--f-body);font-style:normal;font-size:13px}
+.ckt text.sm{font-size:12px}
+.ckt .vs{fill:none;stroke:var(--vs);stroke-width:2.4;stroke-dasharray:2 5}
+.ckt text.vs-t{fill:var(--vs)}
+.ckt .cur{fill:none;stroke:var(--cur);stroke-width:1.8}
+.ckt text.cur-t{fill:var(--cur)}
+.ckt text.mut{fill:var(--muted)}
+.ckt .axis{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 4}
+.ckt .axis2{fill:none;stroke:var(--muted);stroke-width:1.4}
+.ckt .wave{fill:none;stroke:var(--accent);stroke-width:2.4}
+.ckt .wave2{fill:none;stroke:var(--cur);stroke-width:2.4}
+
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:10px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:baseline}
+ol.steps li::before{content:counter(s);font-family:var(--f-mono);font-size:.8rem;color:var(--paper);background:var(--accent);width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;transform:translateY(-1px)}
+ol.steps li>div{min-width:0}
+.g{color:var(--vs);font-weight:700}
+.r{color:var(--cur);font-weight:700}
+
+.m{font-family:var(--f-math);font-style:italic;white-space:nowrap}
+.m sub,.m sup{font-size:.7em}
+.deriv{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px 16px;overflow-x:auto;display:flex;flex-direction:column;gap:10px}
+.deriv .t{font-size:.78rem;font-family:var(--f-mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.eq{font-family:var(--f-math);font-size:1.12rem;display:block;white-space:nowrap;line-height:1.9}
+.eq sub,.eq sup{font-size:.68em;line-height:0}
+.eq sup{vertical-align:.55em}
+.eq sub{vertical-align:-.3em}
+.eq .fr{vertical-align:middle}
+.eq i{font-style:italic}
+.eq .why{display:inline-block;font-family:var(--f-body);font-size:.82rem;color:var(--muted);font-style:normal;margin-left:1em;white-space:nowrap}
+.eq.res{color:var(--accent);font-weight:600}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.25;margin:0 .1em}
+.fr>span:first-child{border-bottom:1.4px solid currentColor;padding:0 .25em .1em}
+.fr>span:last-child{padding:.1em .25em 0}
+.box{display:inline-block;border:1.6px solid var(--accent);border-radius:4px;padding:4px 10px;line-height:1.9}
+
+aside.fix{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:6px;padding:12px 16px;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+aside.fix b.h{color:var(--warn-ink);font-size:.85rem;letter-spacing:.06em}
+aside.fix ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+.note{border-left:3px solid var(--line);padding-left:14px;color:var(--muted);font-size:.95rem}
+.note strong{color:var(--ink)}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.76rem;font-family:var(--f-mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase;font-weight:500}
+tr:last-child td{border-bottom:none}
+td a{color:var(--accent);text-decoration:none;font-weight:500}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.pair>*{min-width:0}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.trio>*{min-width:0}
+.trio svg.ckt{min-width:0;max-width:300px}
+.ckt .fbn{fill:none;stroke:var(--vs);stroke-width:3.4}
+.ckt .fbp{fill:none;stroke:var(--cur);stroke-width:3.4}
+.ckt .box-a{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-dasharray:7 5}
+.ckt .acc{fill:none;stroke:var(--accent);stroke-width:2}
+.ckt text.acc-t{fill:var(--accent);font-weight:700}
+.ckt .flow-dot{fill:var(--flow);stroke:var(--paper);stroke-width:1}
+.noflow .ckt .flow{display:none}
+.flowbtn{align-self:flex-start;font:inherit;font-size:.88rem;color:var(--ink);background:var(--paper);border:1px solid var(--flow);border-radius:999px;padding:4px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.flowbtn.nodot::before{display:none}
+.flowbtn::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--flow)}
+.flowbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ckt .wall{fill:none;stroke:var(--cur);stroke-width:6;stroke-linecap:butt}
+table.mini{min-width:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.cards>div{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.cards b{font-family:var(--f-display);font-size:1.05rem}
+.baby{background:var(--paper);border:1px dashed var(--accent);border-radius:6px;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.baby .tag{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.1em;color:var(--accent);text-transform:uppercase}
+.errata{counter-reset:e;display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
+.errata li{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--warn-line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.errata .where{font-family:var(--f-mono);font-size:.76rem;color:var(--warn-ink);letter-spacing:.06em}
+footer{color:var(--muted);font-size:.88rem;border-top:1px solid var(--line);padding-top:16px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html{scroll-behavior:smooth}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="op"><path d="M0 0 V140 L130 70 Z" fill="none" stroke="currentColor"/><path d="M8 35 H20 M8 105 H20 M14 99 V111" fill="none" stroke="currentColor" stroke-width="1.6"/></g>
+    <path id="res" d="M0 0 H6 L9 -7 L15 7 L21 -7 L27 7 L33 -7 L36 0 H40" fill="none" stroke="currentColor"/>
+    <path id="cap" d="M0 0 H17 M23 0 H40 M17 -12 V12 M23 -12 V12" fill="none" stroke="currentColor"/>
+    <g id="dio"><path d="M0 0 H12 M28 0 H40 M28 -10 V10" fill="none" stroke="currentColor"/><path d="M12 -10 V10 L28 0 Z" fill="none" stroke="currentColor"/></g>
+    <path id="gnd" d="M0 0 V8 M-12 8 H12 M-7 13 H7 M-2.5 18 H2.5" fill="none" stroke="currentColor"/>
+    <marker id="arrA" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--accent)"/></marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--cur)"/></marker>
+    <g id="npn"><path d="M-30 0 H0 M0 -25 V25 M0 -10 L25 -30 V-50 M0 10 L25 30 V50" fill="none" stroke="currentColor"/><path d="M21 27 L12.3 25.2 L17.2 18.9 Z" fill="currentColor" stroke="none"/></g>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">電子學 · 新單元 · 課堂白板 16 張</span>
+  <h1>BJT 雙極性電晶體</h1>
+  <p class="lede">整理自這次的白板。每一節都是：目的 → 電路圖（附最重要公式）→ 怎麼 work。補充、基礎知識、白板上要注意的地方都收在可以點開的框裡。白板上沒寫、是我補充的內容，都會標「白板沒寫」。</p>
+  <div class="legend">
+    <span><i class="sw dotflow"></i>黃點＝電流（正電荷的方向）</span>
+    <span><i class="sw dotelec"></i>藍點＝電子（方向跟電流相反）</span>
+    <span><i class="sw cur"></i>紅色箭頭＝電流方向</span>
+    <span><i class="sw fix"></i>白板注意</span>
+  </div>
+  <div class="ctrls"><button id="flowToggle" class="flowbtn" type="button" aria-pressed="true">電流動畫：開</button><button id="openAll" class="flowbtn nodot" type="button">補充全部展開</button><button id="closeAll" class="flowbtn nodot" type="button">補充全部收合</button></div>
+  <nav class="toc" aria-label="目錄">
+    <a href="#overview">速查表</a><a href="#amp">1 BJT 放大器</a><a href="#struct">2 構造：E、B、C</a><a href="#region">3 三個工作區</a><a href="#vce">4 I<sub>C</sub>–V<sub>CE</sub> 曲線</a><a href="#gm">5 小訊號與 g<sub>m</sub></a><a href="#errata">白板注意總整理</a>
+  </nav>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section id="overview">
+  <div class="sec-head"><span class="eyebrow">速查</span><h2>速查表</h2></div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>主題</th><th>一句話</th><th>最重要公式</th></tr></thead>
+      <tbody>
+        <tr><td><a href="#amp">BJT 放大器</a></td><td>B 腳的小電流管制 C→E 的大電流，能量來自電源</td><td class="m">I<sub>E</sub> = I<sub>B</sub> + I<sub>C</sub> ≈ I<sub>C</sub></td></tr>
+        <tr><td><a href="#struct">構造</a></td><td>E 發射電子、B 管制、C 收集電子</td><td>電子 E → C，電流 C → E</td></tr>
+        <tr><td><a href="#region">工作區</a></td><td>看 BE、BC 兩個接面通不通</td><td>主動區：BE 通、BC 不通</td></tr>
+        <tr><td><a href="#vce">I<sub>C</sub>–V<sub>CE</sub> 曲線</a></td><td>飽和區像電阻，主動區電流固定</td><td class="m">R = 1/m</td></tr>
+        <tr><td><a href="#gm">小訊號</a></td><td>偏壓點附近把曲線當直線</td><td class="m">ΔI<sub>C</sub> = g<sub>m</sub>·ΔV<sub>BE</sub></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 1 AMP ============ -->
+<section id="amp">
+  <div class="sec-head"><span class="eyebrow">§1 · 白板「1. 放大器」</span><h2>BJT 放大器</h2><span class="en">Bipolar junction transistor as an amplifier</span></div>
+  <dl class="role">
+    <dt>目的</dt><dd class="goal">放大器：借電源的力氣</dd>
+    <dt>用途</dt><dd>麥克風、WiFi 收到的訊號很小（白板：「小抖」），推不動喇叭。BJT 把它變成大訊號再送出去。</dd>
+    <dt>原理</dt><dd>B 腳的小電流 I<sub>B</sub> 控制 C→E 的大電流 I<sub>C</sub>。大電流的能量來自電源 V<sub>CC</sub>，不是來自輸入訊號，所以叫「借電源的力氣」。</dd>
+  </dl>
+  <figure>
+    <svg class="ckt" viewBox="0 0 470 290" role="img" aria-label="BJT 放大器" data-flow="M225 30 V110 L200 130 V150 L225 170 V250|~M90 140 H200 V150 L225 170 V250">
+      <use href="#npn" x="200" y="140"/>
+      <path class="w" d="M225 50 V30 M213 30 H237 M225 90 H330 M225 190 V200 M225 240 V250 M90 140 H170"/>
+      <use href="#res" transform="translate(225 50) rotate(90)"/>
+      <use href="#res" transform="translate(225 200) rotate(90)"/>
+      <use href="#gnd" x="225" y="250"/>
+      <circle class="dot" cx="225" cy="90" r="3.5"/>
+      <circle class="term" cx="86" cy="140" r="4"/><circle class="term" cx="334" cy="90" r="4"/>
+      <text x="225" y="20" class="zh" text-anchor="middle">V<tspan dy="3" font-size="10">CC</tspan><tspan dy="-3">（電源）</tspan></text>
+      <text x="212" y="74" text-anchor="end">R<tspan dy="4" font-size="11">C</tspan></text>
+      <text x="212" y="224" text-anchor="end">R<tspan dy="4" font-size="11">E</tspan></text>
+      <text x="212" y="102" class="zh sm" text-anchor="end">C 集極</text>
+      <text x="212" y="200" class="zh sm" text-anchor="end">E 射極</text>
+      <text x="165" y="128" class="zh sm" text-anchor="end">B 基極</text>
+      <text x="78" y="145" class="zh sm" text-anchor="end">小訊號輸入</text>
+      <path class="cur" d="M112 154 H150" marker-end="url(#arr)"/><text x="131" y="172" class="zh sm cur-t" text-anchor="middle">I<tspan dy="3" font-size="9">B</tspan><tspan dy="-3"> 很小</tspan></text>
+      <path class="cur" d="M252 54 V82" marker-end="url(#arr)"/><text x="258" y="72" class="zh sm cur-t">I<tspan dy="3" font-size="9">C</tspan><tspan dy="-3"> 大</tspan></text>
+      <path class="cur" d="M252 200 V232" marker-end="url(#arr)"/><text x="258" y="220" class="zh sm cur-t">I<tspan dy="3" font-size="9">E</tspan></text>
+      <text x="342" y="95" class="zh sm">V<tspan dy="3" font-size="9">o</tspan><tspan dy="-3"> 大訊號輸出</tspan></text>
+      <text x="300" y="150" class="zh sm acc-t">C → E：大電流的路</text>
+      <text x="300" y="170" class="zh sm mut">（老師：走廊）</text>
+      <text x="40" y="236" class="zh sm mut">B：控制（老師：管制）</text>
+    </svg>
+    <figcaption>大電流（很多黃點）從 V<sub>CC</sub> 經 R<sub>C</sub>、C、E、R<sub>E</sub> 流到地；B 腳只有稀疏的幾顆黃點，代表 I<sub>B</sub> 很小。<span class="keyf">最重要公式：<span class="m">I<sub>E</sub> = I<sub>B</sub> + I<sub>C</sub> ≈ I<sub>C</sub></span>　<span class="kc">（白板：I<sub>B</sub> ≈ 0）</span></span></figcaption>
+  </figure>
+  <h3>電路怎麼 work → 推出公式</h3>
+  <ol class="steps">
+    <li><div>輸入的小訊號接到 B 腳，產生很小的基極電流 I<sub>B</sub>（白板：I<sub>B</sub> ≈ 0）。</div></li>
+    <li><div>這個小小的 I<sub>B</sub> 打開 C→E 之間的通道，讓電源 V<sub>CC</sub> 送出很大的電流 I<sub>C</sub>：從 C 流進 BJT、從 E 流出去。</div></li>
+    <li><div>輸入訊號一抖，I<sub>B</sub> 跟著抖，I<sub>C</sub> 就跟著大幅度地抖。大電流流過 R<sub>C</sub>，在輸出端變成大幅度的電壓變化，訊號就被放大了。</div></li>
+    <li><div>把整顆 BJT 當成一個節點寫 KCL：流進來的 I<sub>B</sub> + I<sub>C</sub> ＝ 流出去的 I<sub>E</sub>。
+      <div class="deriv">
+        <div class="eq"><i>I</i><sub>E</sub> = <i>I</i><sub>B</sub> + <i>I</i><sub>C</sub><span class="why">KCL</span></div>
+        <div class="eq"><i>I</i><sub>B</sub> ≈ 0 ⇒ <i>I</i><sub>E</sub> ≈ <i>I</i><sub>C</sub><span class="why">I<sub>B</sub> 比 I<sub>C</sub> 小很多</span></div>
+      </div>
+    </div></li>
+  </ol>
+  <details class="more"><summary><span class="dtag">補充</span><span class="dtitle">白板第 2、3 張：接什麼、能量從哪來</span></summary><div class="more-body">
+    <p>白板畫的是：B 腳接上 WiFi 或麥克風（Mic）的聲音電訊號（小的波），C 腳那邊接著插電的電源，輸出接到喇叭，喇叭推出「大」的波形。</p>
+    <p>重點是：喇叭得到的能量是從<strong>電源</strong>來的。輸入的小訊號只負責告訴 BJT「現在該讓多少電流通過」。老師的說法：B 是「管制」，C→E 是「走廊」。</p>
+  </div></details>
+  <details class="more"><summary><span class="dtag">補充</span><span class="dtitle">I<sub>B</sub> ≈ 0 是什麼意思（β 白板沒寫）</span></summary><div class="more-body">
+    <p>I<sub>B</sub> 不是真的等於 0，而是比 I<sub>C</sub> 小非常多。如果 I<sub>B</sub> 真的是 0，BJT 就不通了（見 §3 截止區）。</p>
+    <p>課本常用的關係（<strong>白板沒寫</strong>，供參考）：<span class="m">I<sub>C</sub> = β·I<sub>B</sub></span>，β 通常大約 100。</p>
+    <div class="deriv">
+      <span class="t">例：I<sub>B</sub> = 0.01 mA、β = 100</span>
+      <div class="eq"><i>I</i><sub>C</sub> = 100 × 0.01 mA = 1 mA</div>
+      <div class="eq"><i>I</i><sub>E</sub> = 0.01 mA + 1 mA = 1.01 mA ≈ 1 mA = <i>I</i><sub>C</sub></div>
+    </div>
+  </div></details>
+  <details class="more errata-d"><summary><span class="dtag">注意</span><span class="dtitle">白板同時寫了 V<sub>DD</sub> 和 V<sub>CC</sub></span></summary><div class="more-body">
+    <p>兩個都是指正電源。習慣上 BJT 電路寫 V<sub>CC</sub>（C 是 Collector），MOSFET 電路寫 V<sub>DD</sub>（D 是 Drain）。這份筆記統一用 V<sub>CC</sub>。</p>
+  </div></details>
+</section>
+
+<!-- ============ 2 STRUCTURE ============ -->
+<section id="struct">
+  <div class="sec-head"><span class="eyebrow">§2</span><h2>構造：E、B、C 三層</h2><span class="en">Emitter · Base · Collector (NPN)</span></div>
+  <dl class="role">
+    <dt>目的</dt><dd class="goal">E 發射電子、B 管制、C 收集電子</dd>
+    <dt>用途</dt><dd>看懂三層怎麼排，才知道為什麼電流從 C 流到 E，以及為什麼 I<sub>B</sub> 那麼小。</dd>
+    <dt>原理</dt><dd>NPN 是兩層 N 夾一層 P。E 是摻雜很濃的 N⁺，電子非常多；電子從 E 衝進 B，大部分直接穿過去被 C 收走，只有一點點留在 B，形成很小的 I<sub>B</sub>。</dd>
+  </dl>
+  <figure>
+    <svg class="ckt" viewBox="0 0 460 230" role="img" aria-label="NPN 三層構造" data-flow="M380 64 H70|~M215 184 V96 H70" data-eflow="M70 126 H380">
+      <rect class="w" x="60" y="50" width="130" height="90"/>
+      <rect class="w" x="190" y="50" width="50" height="90"/>
+      <rect class="w" x="240" y="50" width="150" height="90"/>
+      <path class="w" d="M125 140 V180 M215 140 V180 M315 140 V180"/>
+      <circle class="term" cx="125" cy="184" r="4"/><circle class="term" cx="215" cy="184" r="4"/><circle class="term" cx="315" cy="184" r="4"/>
+      <text x="125" y="90" class="zh" text-anchor="middle">E 射極</text><text x="125" y="112" class="zh sm mut" text-anchor="middle">N⁺（重摻雜）</text>
+      <text x="215" y="90" class="zh" text-anchor="middle">B</text><text x="215" y="112" class="zh sm mut" text-anchor="middle">P</text>
+      <text x="315" y="90" class="zh" text-anchor="middle">C 集極</text><text x="315" y="112" class="zh sm mut" text-anchor="middle">N</text>
+      <text x="125" y="38" class="zh sm elec-t" text-anchor="middle">發射電子 →</text>
+      <text x="315" y="38" class="zh sm elec-t" text-anchor="middle">→ 收集電子</text>
+      <path class="cur" d="M200 176 V150" marker-end="url(#arr)"/><text x="196" y="210" class="zh sm cur-t" text-anchor="end">I<tspan dy="3" font-size="9">B</tspan><tspan dy="-3"> 很小</tspan></text>
+      <text x="125" y="210" class="zh sm mut" text-anchor="middle">E 腳</text>
+      <text x="315" y="210" class="zh sm mut" text-anchor="middle">C 腳</text>
+    </svg>
+    <figcaption>上排黃點是電流（C → E），下排藍點是電子（E → C），兩個方向相反。B 腳只有少少的黃點流進來（I<sub>B</sub> 很小）。<span class="keyf">最重要公式：電子 E → C；電流 C → E（方向相反）</span></figcaption>
+  </figure>
+  <h3>電路怎麼 work → 推出公式</h3>
+  <ol class="steps">
+    <li><div>三層由左到右：E（N⁺，摻雜最濃，電子最多）｜B（P）｜C（N）。</div></li>
+    <li><div>電子從 E 被「發射」進 B（白板：發射 e⁻）。</div></li>
+    <li><div>大部分電子直接穿過 B，被 C「收集」走（白板：往上的大 e⁻ 箭頭，寫「極大」）。</div></li>
+    <li><div>只有一小部分電子在 B 被留下來，形成很小的 I<sub>B</sub>（白板：往左的「小」箭頭）。</div></li>
+    <li><div>電流的方向定義為正電荷移動的方向，跟電子相反。電子 E → C，所以電流是 C → E。BJT 符號上，射極那支箭頭指的就是電流方向（往外）。</div></li>
+  </ol>
+  <details class="more"><summary><span class="dtag">基礎</span><span class="dtitle">半導體、N 型、P 型、摻雜是什麼</span></summary><div class="more-body">
+    <ul class="plain">
+      <li>純的矽（Si，4A 族）幾乎不導電，是做 BJT 的本體材料。</li>
+      <li>摻入少量 <strong>5A 族</strong>（例如 As 砷、P 磷）→ 多出可以自由移動的電子 → <strong>N 型</strong>（N = Negative，負電荷多）。白板射極旁寫的「5A、As」就是這個。</li>
+      <li>摻入少量 <strong>3A 族</strong>（例如 B 硼、Ga 鎵）→ 多出「電洞」（少一個電子的空位，行為像正電荷）→ <strong>P 型</strong>（P = Positive）。<strong>白板沒寫 3A 族</strong>，這是我補的。</li>
+      <li><strong>N⁺</strong>：摻得特別濃的 N 型，叫「重摻雜」。射極做成 N⁺，電子才夠多，能大量發射。</li>
+    </ul>
+    <div class="tablewrap"><table class="mini">
+      <thead><tr><th>4A 族（本體）</th><th>5A 族（摻進去變 N 型）</th></tr></thead>
+      <tbody>
+        <tr><td>C 碳</td><td>N 氮</td></tr>
+        <tr><td><strong>Si 矽</strong>（白板打箭頭）</td><td>P 磷</td></tr>
+        <tr><td>Ge 鍺</td><td>As 砷</td></tr>
+        <tr><td>Sn 錫</td><td>Sb 銻</td></tr>
+        <tr><td>Pb 鉛</td><td>Bi 鉍</td></tr>
+      </tbody>
+    </table></div>
+  </div></details>
+  <details class="more errata-d"><summary><span class="dtag">注意</span><span class="dtitle">白板上容易搞錯的地方</span></summary><div class="more-body">
+    <ul class="plain">
+      <li>白板第一次寫「Collecter」，拼錯了，正確是 <strong>Collector</strong>（白板後來改過來了）。</li>
+      <li>5A 族那一欄的「P」是<strong>磷</strong>（phosphorus），不是 P 型的 P。摻磷反而會變成 <strong>N 型</strong>。</li>
+      <li>P 型要摻 <strong>3A 族</strong>，白板的表只有 4A、5A。4A 族（Si）是本體材料，不是拿來摻的。</li>
+      <li>B 區下面寫的「小 4A」，和射極左邊直寫的那串字（我只認得出「非常」「（濃）」「重摻雜」），我看不太清楚完整意思。意思應該是射極摻雜很濃，請自己再對一下。</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ============ 3 REGIONS ============ -->
+<section id="region">
+  <div class="sec-head"><span class="eyebrow">§3 · 白板「口訣：通 &amp; 不通」</span><h2>三個工作區</h2><span class="en">Active · Saturation · Cutoff</span></div>
+  <dl class="role">
+    <dt>目的</dt><dd class="goal">判斷 BJT 現在是放大、當電阻、還是不通</dd>
+    <dt>用途</dt><dd>解 BJT 題目的第一步：先判斷在哪一區，才知道要用哪一套。只有主動區能當放大器。</dd>
+    <dt>原理</dt><dd>BJT 裡有兩個 PN 接面（B–E、B–C），各自就像一顆二極體。看這兩顆通不通，就知道在哪一區。</dd>
+  </dl>
+  <figure>
+    <svg class="ckt" viewBox="0 0 460 130" role="img" aria-label="二極體通與不通">
+      <path class="w" d="M50 50 H80 M120 50 H150 M270 50 H300 M340 50 H370"/>
+      <use href="#dio" x="80" y="50"/><use href="#dio" x="300" y="50"/>
+      <path class="cur" d="M296 34 L344 66 M344 34 L296 66"/>
+      <text x="44" y="56" class="zh" text-anchor="end">大</text><text x="156" y="56" class="zh" text-anchor="start">小</text>
+      <text x="264" y="56" class="zh" text-anchor="end">小</text><text x="376" y="56" class="zh" text-anchor="start">大</text>
+      <text x="78" y="30" class="zh sm mut" text-anchor="end">陽極</text><text x="122" y="30" class="zh sm mut">陰極</text>
+      <path class="cur" d="M64 78 H136" marker-end="url(#arr)"/>
+      <text x="100" y="108" class="zh vs-t" text-anchor="middle">順偏 ○ 通</text>
+      <text x="320" y="108" class="zh cur-t" text-anchor="middle">截止 × 不通</text>
+    </svg>
+    <figcaption>二極體口訣：陽極（三角形那邊）電壓大、陰極小 → 順偏，通；反過來 → 截止，不通</figcaption>
+  </figure>
+  <figure>
+    <svg class="ckt" viewBox="0 0 460 260" role="img" aria-label="BJT 等效成兩顆二極體">
+      <path class="w" d="M64 130 H160 M160 120 V130 M160 80 V44 M160 130 V140 M160 180 V216"/>
+      <use href="#dio" transform="translate(160 120) rotate(-90)"/>
+      <use href="#dio" transform="translate(160 140) rotate(90)"/>
+      <circle class="dot" cx="160" cy="130" r="3.5"/>
+      <circle class="term" cx="60" cy="130" r="4"/><circle class="term" cx="160" cy="40" r="4"/><circle class="term" cx="160" cy="220" r="4"/>
+      <text x="50" y="135" class="zh" text-anchor="end">B（P）</text>
+      <text x="172" y="44" class="zh">C（N）</text>
+      <text x="172" y="224" class="zh">E（N⁺）</text>
+      <text x="176" y="104" class="zh sm mut">BC 接面</text>
+      <text x="176" y="166" class="zh sm mut">BE 接面</text>
+      <text x="256" y="80" class="zh acc-t">主動區的例子：</text>
+      <text x="256" y="106" class="zh">V<tspan dy="3" font-size="10">C</tspan><tspan dy="-3"> &gt; V</tspan><tspan dy="3" font-size="10">B</tspan><tspan dy="-3"> &gt; V</tspan><tspan dy="3" font-size="10">E</tspan></text>
+      <text x="256" y="132" class="zh sm">BC：B 小、C 大 → 不通 ×</text>
+      <text x="256" y="156" class="zh sm">BE：B 大、E 小 → 通 ○</text>
+    </svg>
+    <figcaption>NPN 的 B 是 P、C 和 E 都是 N，所以兩顆二極體的陽極都在 B。白板第 8 張就是把這兩顆畫在 BJT 符號上。<span class="keyf">最重要公式：主動區 ＝ BE 通、BC 不通</span></figcaption>
+  </figure>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>工作區</th><th>BE 接面</th><th>BC 接面</th><th>電壓關係</th><th>白板寫的</th></tr></thead>
+      <tbody>
+        <tr><td><strong>主動區</strong> Active</td><td class="g">○ 通</td><td class="r">× 不通</td><td class="m">V<sub>C</sub> &gt; V<sub>B</sub> &gt; V<sub>E</sub></td><td>可當放大器</td></tr>
+        <tr><td><strong>飽和區</strong> Saturation</td><td class="g">○ 通</td><td class="g">○ 通</td><td>V<sub>B</sub> 比 V<sub>C</sub>、V<sub>E</sub> 都大</td><td>電阻</td></tr>
+        <tr><td><strong>截止區</strong> Cutoff</td><td class="r">× 不通</td><td class="r">× 不通</td><td>V<sub>B</sub> 比 V<sub>C</sub>、V<sub>E</sub> 都小</td><td>BJT 可抽走</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>電路怎麼 work → 推出公式</h3>
+  <ol class="steps">
+    <li><div>二極體規則：陽極電壓 &gt; 陰極電壓 → 通；反過來 → 不通。</div></li>
+    <li><div>兩顆二極體的陽極都在 B，所以：BE 通 ⇔ V<sub>B</sub> &gt; V<sub>E</sub>；BC 通 ⇔ V<sub>B</sub> &gt; V<sub>C</sub>。</div></li>
+    <li><div><strong>主動區</strong>：V<sub>C</sub> &gt; V<sub>B</sub> &gt; V<sub>E</sub> → BE 通、BC 不通。這時 I<sub>C</sub> 由 I<sub>B</sub> 控制，可以當放大器。</div></li>
+    <li><div><strong>飽和區</strong>：V<sub>B</sub> 最大（白板：B「大」、C「小」、E「小」）→ 兩顆都通。C、E 之間像一顆小電阻（§4 會推出 R = 1/m）。</div></li>
+    <li><div><strong>截止區</strong>：V<sub>B</sub> 最小 → 兩顆都不通，C、E 之間沒有電流，就像把 BJT 從電路裡拿掉一樣（白板：「BJT 可抽走」，等於開路）。</div></li>
+  </ol>
+  <details class="more"><summary><span class="dtag">補充</span><span class="dtitle">實際上電壓要大多少才算「通」（白板沒寫）</span></summary><div class="more-body">
+    <p>矽做的接面要順偏大約 0.7 V 才會明顯導通，不是只要大一點點就通。所以課本常把主動區的 BE 電壓寫成 V<sub>BE</sub> ≈ 0.7 V。<strong>白板沒寫這個數字</strong>，小考如果沒提到，照「大→小 通、小→大 不通」判斷就好。</p>
+  </div></details>
+</section>
+
+<!-- ============ 4 IC-VCE ============ -->
+<section id="vce">
+  <div class="sec-head"><span class="eyebrow">§4</span><h2>I<sub>C</sub>–V<sub>CE</sub> 曲線</h2><span class="en">Output characteristic</span></div>
+  <dl class="role">
+    <dt>目的</dt><dd class="goal">看出飽和區像電阻、主動區電流固定</dd>
+    <dt>用途</dt><dd>從曲線判斷 BJT 在哪一區；在飽和區時，用斜率算出它等效成多大的電阻。</dd>
+    <dt>原理</dt><dd>把曲線的一段當直線 I<sub>C</sub> = m·V<sub>CE</sub>，跟歐姆定律 V = I·R 對照，就得到 R = 1/m。</dd>
+  </dl>
+  <figure>
+    <svg class="ckt" viewBox="0 0 560 260" role="img" aria-label="IC 對 VCE 曲線">
+      <rect class="zone" x="60" y="40" width="80" height="180"/>
+      <path class="axis2" d="M60 225 V30 M55 220 H380"/>
+      <path class="axis" d="M140 40 V220"/>
+      <path class="wave" d="M60 220 L140 80 C160 72 180 70 220 70 H370"/>
+      <text x="68" y="36" class="sm">I<tspan dy="4" font-size="10">C</tspan></text>
+      <text x="380" y="242" class="sm" text-anchor="end">V<tspan dy="4" font-size="10">CE</tspan></text>
+      <text x="100" y="56" class="zh sm acc-t" text-anchor="middle">飽和區</text>
+      <text x="270" y="56" class="zh sm acc-t" text-anchor="middle">主動區</text>
+      <text x="230" y="102" class="zh sm">平的：斜率 m = 0</text>
+      <text x="230" y="122" class="zh sm">R = 1/m → ∞</text>
+      <text x="150" y="176" class="zh sm">← 斜的：斜率 m</text>
+      <text x="150" y="196" class="zh sm">R = 1/m（像一顆電阻）</text>
+      <use href="#npn" x="470" y="130"/>
+      <path class="w" d="M495 80 V60 M495 180 V200"/>
+      <text x="506" y="100" class="sm">+</text><text x="506" y="170" class="sm">−</text>
+      <text x="512" y="138" class="sm">V<tspan dy="4" font-size="10">CE</tspan></text>
+      <path class="cur" d="M482 58 V78" marker-end="url(#arr)"/><text x="478" y="70" class="cur-t sm" text-anchor="end">I<tspan dy="4" font-size="10">C</tspan></text>
+      <text x="440" y="120" class="sm" text-anchor="middle">B</text>
+      <text x="495" y="54" class="sm" text-anchor="middle">C</text>
+      <text x="495" y="216" class="sm" text-anchor="middle">E</text>
+    </svg>
+    <figcaption>左邊是 I<sub>C</sub> 對 V<sub>CE</sub> 的曲線，右邊標出 V<sub>CE</sub> 量的是哪兩腳（+ 在 C、− 在 E）。<span class="keyf">最重要公式：<span class="m">R = 1/m</span>　<span class="kc">（飽和區；主動區 m = 0 → R → ∞）</span></span></figcaption>
+  </figure>
+  <h3>電路怎麼 work → 推出公式</h3>
+  <ol class="steps">
+    <li><div>V<sub>CE</sub> = V<sub>C</sub> − V<sub>E</sub>：C、E 兩腳之間的電壓（右圖 + 在 C、− 在 E）。I<sub>C</sub> 是流進 C 的電流。</div></li>
+    <li><div>把曲線的一段當成直線 y = m·x，y 是 I<sub>C</sub>、x 是 V<sub>CE</sub>，m 是斜率：</div></li>
+    <li><div>代入、整理成歐姆定律的樣子：
+      <div class="deriv">
+        <div class="eq"><i>I</i><sub>C</sub> = <i>m</i>·<i>V</i><sub>CE</sub></div>
+        <div class="eq"><span class="fr"><span>1</span><span><i>m</i></span></span>·<i>I</i><sub>C</sub> = <i>V</i><sub>CE</sub><span class="why">兩邊除以 m</span></div>
+        <div class="eq"><i>R</i>·<i>I</i><sub>C</sub> = <i>V</i><sub>CE</sub><span class="why">對照 V = I·R</span></div>
+        <div class="eq res"><span class="box"><i>R</i> = <span class="fr"><span>1</span><span><i>m</i></span></span></span></div>
+      </div>
+    </div></li>
+    <li><div><strong>飽和區</strong>（左邊斜的那段）：斜率 m 是固定的，R = 1/m 就是一個固定的電阻，BJT 在 C、E 之間像一顆電阻。這就是工作區表格裡寫「電阻」的原因。</div></li>
+    <li><div><strong>主動區</strong>（右邊平的那段）：m = 0，R = 1/m → ∞。意思是不管 V<sub>CE</sub> 怎麼變，I<sub>C</sub> 都不變；I<sub>C</sub> 只由 B 腳決定，所以這一區才能拿來放大。</div></li>
+  </ol>
+  <details class="more errata-d"><summary><span class="dtag">注意</span><span class="dtitle">白板寫「1/0 = 1/m = ∞」</span></summary><div class="more-body">
+    <p>順序應該是：m = 0 → R = 1/m → ∞。嚴格來說 1/0 沒有定義，正確的意思是「m 越接近 0，R 就越大，趨近無限大」。</p>
+  </div></details>
+  <details class="more"><summary><span class="dtag">補充</span><span class="dtitle">實際的曲線不只一條（白板沒寫）</span></summary><div class="more-body">
+    <p>白板只畫了一條。實際上每一個 I<sub>B</sub> 都有一條：I<sub>B</sub> 越大，主動區那段平線就越高。這也說明了主動區的 I<sub>C</sub> 是由 I<sub>B</sub> 決定，不是由 V<sub>CE</sub> 決定。</p>
+  </div></details>
+</section>
+
+<!-- ============ 5 GM ============ -->
+<section id="gm">
+  <div class="sec-head"><span class="eyebrow">§5</span><h2>小訊號與轉導 g<sub>m</sub></h2><span class="en">Bias point · small signal · transconductance</span></div>
+  <dl class="role">
+    <dt>目的</dt><dd class="goal">算出輸入電壓抖一點，輸出電流跟著抖多少</dd>
+    <dt>用途</dt><dd>放大器的輸入是「小訊號」：電壓在某個固定值附近小小地變化（ΔV<sub>BE</sub>）。要知道它造成多大的 ΔI<sub>C</sub>，才算得出放大了多少。</dd>
+    <dt>原理</dt><dd>I<sub>C</sub>–V<sub>BE</sub> 是一條彎的曲線，但只看偏壓點附近一小段，它幾乎是直的（白板：視窗放大 → 很直）。這段直線的斜率就叫轉導 g<sub>m</sub>。</dd>
+  </dl>
+  <figure>
+    <svg class="ckt" viewBox="0 0 560 280" role="img" aria-label="IC 對 VBE 曲線與偏壓點放大">
+      <path class="axis2" d="M60 245 V30 M55 240 H300"/>
+      <path class="wave" d="M60 240.0 L65 239.6 L70 239.2 L75 238.7 L80 238.2 L85 237.6 L90 236.9 L95 236.2 L100 235.4 L105 234.6 L110 233.6 L115 232.5 L120 231.3 L125 230.0 L130 228.6 L135 227.0 L140 225.2 L145 223.3 L150 221.2 L155 218.8 L160 216.2 L165 213.3 L170 210.1 L175 206.5 L180 202.6 L185 198.3 L190 193.5 L195 188.2 L200 182.4 L205 175.9 L210 168.8 L215 160.9 L220 152.2 L225 142.6 L230 131.9 L235 120.2 L240 107.2 L245 92.8 L250 76.9 L255 59.4 L260 40.0"/>
+      <path class="axis" d="M210 168.8 V240"/>
+      <rect class="w" x="195" y="154" width="30" height="30"/>
+      <circle class="dot" cx="210" cy="168.8" r="3.5"/>
+      <path class="axis" d="M225 154 L340 40 M225 184 L340 240"/>
+      <rect class="w" x="340" y="40" width="200" height="200"/>
+      <path class="wave" d="M350 230 L530 50"/>
+      <circle class="dot" cx="440" cy="140" r="4.5"/>
+      <path class="w" d="M440 140 H500 V80"/>
+      <text x="68" y="36" class="sm">I<tspan dy="4" font-size="10">C</tspan></text>
+      <text x="300" y="262" class="sm" text-anchor="end">V<tspan dy="4" font-size="10">BE</tspan></text>
+      <text x="210" y="258" class="zh sm mut" text-anchor="middle">偏壓點</text>
+      <text x="268" y="130" class="zh sm mut" text-anchor="middle">視窗放大</text>
+      <text x="350" y="64" class="zh sm acc-t">偏壓點 Q（開機時的工作點）</text>
+      <text x="470" y="158" class="sm" text-anchor="middle">ΔV<tspan dy="4" font-size="10">BE</tspan></text>
+      <text x="506" y="114" class="sm">ΔI<tspan dy="4" font-size="10">C</tspan></text>
+      <text x="420" y="214" class="zh sm">很直：斜率 m = g<tspan dy="3" font-size="10">m</tspan></text>
+    </svg>
+    <figcaption>左：I<sub>C</sub> 對 V<sub>BE</sub> 是彎的曲線，偏壓點標在上面。右：把偏壓點附近放大，看起來是一條直線，斜率 m 就是 g<sub>m</sub>。<span class="keyf">最重要公式：<span class="m">ΔI<sub>C</sub> = g<sub>m</sub>·ΔV<sub>BE</sub></span></span></figcaption>
+  </figure>
+  <h3>電路怎麼 work → 推出公式</h3>
+  <ol class="steps">
+    <li><div><strong>偏壓點</strong>（白板：開機）：電路接上電源、還沒有輸入訊號時，BJT 停在曲線上的那一點，有一個固定的 V<sub>BE</sub> 和 I<sub>C</sub>。</div></li>
+    <li><div><strong>小訊號</strong>：輸入在偏壓點附近小小地抖動，V<sub>BE</sub> 的變化量叫 ΔV<sub>BE</sub>；I<sub>C</sub> 跟著變，變化量叫 ΔI<sub>C</sub>。</div></li>
+    <li><div>抖動範圍很小，所以這一小段曲線可以當成直線，斜率：
+      <div class="deriv">
+        <div class="eq"><i>m</i> = <span class="fr"><span>Δ<i>I</i><sub>C</sub></span><span>Δ<i>V</i><sub>BE</sub></span></span><span class="why">斜率 = 縱軸變化 ÷ 橫軸變化</span></div>
+        <div class="eq">Δ<i>I</i><sub>C</sub>·<span class="fr"><span>1</span><span><i>m</i></span></span> = Δ<i>V</i><sub>BE</sub><span class="why">白板的寫法；1/m 的單位是 V/A ＝ Ω，所以白板標成 R</span></div>
+        <div class="eq res"><span class="box">Δ<i>I</i><sub>C</sub> = <i>g</i><sub>m</sub>·Δ<i>V</i><sub>BE</sub></span><span class="why">把 m 叫做 g<sub>m</sub></span></div>
+      </div>
+    </div></li>
+    <li><div><strong>g<sub>m</sub> 轉導</strong>：電流變化 ÷ 電壓變化，單位是 A/V。「轉」是因為它把電壓的變化轉成電流的變化。g<sub>m</sub> 越大，同樣的輸入抖動，輸出電流變得越多。</div></li>
+  </ol>
+  <details class="more"><summary><span class="dtag">補充</span><span class="dtitle">代數字算一次</span></summary><div class="more-body">
+    <div class="deriv">
+      <span class="t">假設 g<sub>m</sub> = 0.04 A/V、ΔV<sub>BE</sub> = 1 mV（數字是我舉的例子）</span>
+      <div class="eq">Δ<i>I</i><sub>C</sub> = 0.04 A/V × 0.001 V = 0.00004 A = 0.04 mA</div>
+    </div>
+  </div></details>
+  <details class="more"><summary><span class="dtag">補充</span><span class="dtitle">ΔI<sub>C</sub> 怎麼變成放大的電壓（白板沒寫）</span></summary><div class="more-body">
+    <p>回到 §1 的電路：ΔI<sub>C</sub> 流過 R<sub>C</sub>，在 R<sub>C</sub> 上產生電壓變化 ΔI<sub>C</sub>·R<sub>C</sub>，這就是輸出的變化。</p>
+    <div class="deriv">
+      <span class="t">接上面的例子，R<sub>C</sub> = 5 kΩ</span>
+      <div class="eq">ΔV = 0.00004 A × 5000 Ω = 0.2 V</div>
+      <div class="eq">放大倍數 = 0.2 V ÷ 0.001 V = 200 倍</div>
+    </div>
+    <p>因為輸出電壓 V<sub>o</sub> = V<sub>CC</sub> − I<sub>C</sub>·R<sub>C</sub>，I<sub>C</sub> 變大時 V<sub>o</sub> 反而變小，所以輸出跟輸入正負相反：ΔV<sub>o</sub> = −g<sub>m</sub>·R<sub>C</sub>·ΔV<sub>BE</sub>。<strong>這段白板沒寫</strong>，是課本的下一步。</p>
+  </div></details>
+  <details class="more"><summary><span class="dtag">補充</span><span class="dtitle">g<sub>m</sub> 的課本公式（白板沒寫）</span></summary><div class="more-body">
+    <p><span class="m">g<sub>m</sub> = I<sub>C</sub> / V<sub>T</sub></span>，V<sub>T</sub> 是熱電壓，室溫大約 26 mV。偏壓點的 I<sub>C</sub> 越大，曲線在那裡越陡，g<sub>m</sub> 就越大。</p>
+    <div class="deriv"><div class="eq">例：<i>I</i><sub>C</sub> = 1 mA ⇒ <i>g</i><sub>m</sub> = 0.001 A ÷ 0.026 V ≈ 0.038 A/V</div></div>
+  </div></details>
+  <details class="more errata-d"><summary><span class="dtag">注意</span><span class="dtitle">曲線旁的「V<sub>CE</sub> 大」</span></summary><div class="more-body">
+    <p>白板在 I<sub>C</sub>–V<sub>BE</sub> 曲線上方寫了「V<sub>CE</sub> 大」。我推測意思是：這條曲線是在 V<sub>CE</sub> 夠大、BJT 在主動區時量的。這點我不確定，請自己再確認。</p>
+  </div></details>
+</section>
+
+<!-- ============ ERRATA ============ -->
+<section id="errata">
+  <div class="sec-head"><span class="eyebrow">考前檢查</span><h2>白板注意總整理</h2></div>
+  <ol class="errata">
+    <li><span class="where">§2 構造</span><span>「Collecter」是拼錯，正確是 Collector（白板後來有改）。</span></li>
+    <li><span class="where">§2 摻雜表</span><span>5A 族的「P」是磷，摻磷會變 N 型；P 型要摻 3A 族（硼 B、鎵 Ga），白板沒寫。4A 族（Si）是本體材料。</span></li>
+    <li><span class="where">§1 放大器</span><span>I<sub>B</sub> ≈ 0 是「比 I<sub>C</sub> 小很多」，不是真的 0；真的 0 就是截止區。</span></li>
+    <li><span class="where">§1 放大器</span><span>V<sub>DD</sub> 和 V<sub>CC</sub> 都是正電源，BJT 習慣寫 V<sub>CC</sub>。</span></li>
+    <li><span class="where">§4 曲線</span><span>「1/0 = 1/m = ∞」應理解成 m → 0 時 R = 1/m → ∞。</span></li>
+    <li><span class="where">看不清楚</span><span>射極左邊直寫的字、B 區下的「小 4A」、曲線旁的「V<sub>CE</sub> 大」，我沒辦法確定完整意思。</span></li>
+  </ol>
+</section>
+
+<footer>
+  整理自 16 張白板照片（左上角殘留的 OP 圖不屬於這個單元，沒有收進來）。白板上沒寫、是我補充的內容都標了「白板沒寫」，小考範圍請以老師講的為準。
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var SPEED = 55;
+  function addFlow(svg, spec, dotClass) {
+    var g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'flow');
+    svg.appendChild(g);
+    spec.split('|').forEach(function (d) {
+      var sparse = d.charAt(0) === '~';
+      if (sparse) d = d.slice(1);
+      var path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', 'none');
+      g.appendChild(path);
+      var len = 200;
+      try { len = path.getTotalLength(); } catch (e) {}
+      var dur = len / SPEED;
+      var n = Math.max(2, Math.round(len / (sparse ? 90 : 26)));
+      for (var i = 0; i < n; i++) {
+        var c = document.createElementNS(NS, 'circle');
+        c.setAttribute('r', '3.6'); c.setAttribute('class', dotClass);
+        var a = document.createElementNS(NS, 'animateMotion');
+        a.setAttribute('path', d);
+        a.setAttribute('dur', dur.toFixed(2) + 's');
+        a.setAttribute('begin', (-i * dur / n).toFixed(2) + 's');
+        a.setAttribute('repeatCount', 'indefinite');
+        c.appendChild(a); g.appendChild(c);
+      }
+    });
+  }
+  document.querySelectorAll('svg.ckt').forEach(function (svg) {
+    var f = svg.getAttribute('data-flow'), e = svg.getAttribute('data-eflow');
+    if (f) addFlow(svg, f, 'flow-dot');
+    if (e) addFlow(svg, e, 'e-dot');
+  });
+  var btn = document.getElementById('flowToggle');
+  var root = document.documentElement;
+  function set(on) {
+    root.classList.toggle('noflow', !on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.textContent = on ? '電流動畫：開' : '電流動畫：關';
+    try { localStorage.setItem('flow', on ? '1' : '0'); } catch (e) {}
+  }
+  var on = true;
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) on = false;
+    var saved = localStorage.getItem('flow');
+    if (saved !== null) on = saved === '1';
+  } catch (e) {}
+  set(on);
+  btn.addEventListener('click', function () { set(root.classList.contains('noflow')); });
+  function all(open) { document.querySelectorAll('details.more').forEach(function (d) { d.open = open; }); }
+  document.getElementById('openAll').addEventListener('click', function () { all(true); });
+  document.getElementById('closeAll').addEventListener('click', function () { all(false); });
+})();
+</script>
+</body>
+</html>
