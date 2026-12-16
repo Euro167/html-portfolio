@@ -18,6 +18,8 @@
   LAB B 訓練模型（電腦 Python）：分類神經網路 9→8→1，匯出權重
   LAB C AI 密碼鎖（D1 mini）：模型在 D1 mini 上判斷，不需要網路
 
+※ 用 Claude Code 在本機直接操作 D1 mini（不用 Thonny）的完整步驟：HANDOFF.md
+
 二、檔案說明
 ------------------------------------------------------------
 d1mini/                  ← 這個資料夾的檔案都要上傳到 D1 mini
@@ -27,6 +29,7 @@ d1mini/                  ← 這個資料夾的檔案都要上傳到 D1 mini
   nn_model.py              在 D1 mini 上執行的神經網路（只做預測）
   model_params.py          模型權重（LAB B 自動產生）
   lab_c_lock.py            LAB C 密碼鎖主程式（可另存為 main.py 開機自動執行）
+  test_hw.py               接線測試（蜂鳴器響一聲 + 15 秒按鈕偵測）
 pc/                      ← 在電腦上執行
   train_model.py           LAB B 訓練、評估、匯出權重、畫圖
   make_sample_data.py      產生「模擬」資料（還沒敲之前測試流程用）
@@ -38,6 +41,7 @@ results/                 ← train_model.py 自動輸出
   rhythm_compare.png / test_probability.png / loss_curve.png
 images/                  系統架構圖、接線圖、流程圖（報告與簡報用）
 docs/                    報告章節 docx、簡報 pptx、測試紀錄 xlsx
+tools/                   重新產生 docs/ 的程式（實測後執行）
 
 三、材料與接線
 ------------------------------------------------------------

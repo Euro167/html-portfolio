@@ -19,8 +19,13 @@ print('請用敲擊鍵敲出密碼節奏（{} 下）'.format(C.N_TAPS))
 print('LOG,no,prob,result,infer_us')
 hw.blink(2, 100)                              # 開機閃 2 下表示準備好
 
+try:
+    max_trials = int(MAX_TRIALS)      # 用指令執行時可設定測幾次就停（見 HANDOFF.md）
+except NameError:
+    max_trials = None                 # 一般執行：一直跑，按 Thonny 的 STOP 停止
+
 no = 0
-while True:
+while max_trials is None or no < max_trials:
     r = hw.record_rhythm()
     if r == 'MODE':                           # 密碼鎖模式下功能鍵不用，忽略
         continue
@@ -46,3 +51,5 @@ while True:
         print('LOG,{},{:.3f},ALARM,{}'.format(no, p, dt))
         print('  不像主人（機率 {:.0f}%）→ 警報！'.format(p * 100))
         hw.alarm(C.ALARM_MS)
+
+print('已完成 {} 次測試，結束'.format(no))

@@ -35,7 +35,10 @@ def count():
 own, other = count()
 print('=== LAB A 蒐集節奏資料 ===')
 print('目前資料：主人 {} 筆，別人 {} 筆'.format(own, other))
-label = input('這一輪是誰在敲？ 1 = 主人，0 = 別人 > ').strip()
+try:
+    label = str(LABEL)          # 用指令執行時可先設定 LABEL（見 HANDOFF.md）
+except NameError:
+    label = input('這一輪是誰在敲？ 1 = 主人，0 = 別人 > ').strip()
 if label not in ('0', '1'):
     raise SystemExit('請輸入 0 或 1，重新執行')
 print('開始！用敲擊鍵敲 {} 下；按功能鍵結束。'.format(C.N_TAPS))
